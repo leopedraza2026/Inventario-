@@ -1,0 +1,683 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Inventario | Gestión de Negocio</title>
+    <style>
+        :root {
+            /* Paleta Tecnológica */
+            --bg-body: #0f172a;
+            --bg-surface: rgba(30, 41, 59, 0.7);
+            --bg-surface-hover: rgba(51, 65, 85, 0.8);
+            
+            --primary: #38bdf8; /* Cyan Light */
+            --primary-glow: rgba(56, 189, 248, 0.4);
+            --accent: #818cf8;  /* Indigo */
+            
+            --success: #34d399; /* Emerald Neon */
+            --success-glow: rgba(52, 211, 153, 0.2);
+            --danger: #f87171;  /* Soft Red */
+            --danger-glow: rgba(248, 113, 113, 0.2);
+
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            
+            --border: rgba(148, 163, 184, 0.1);
+            --radius: 16px;
+            --font-main: 'Inter', system-ui, sans-serif;
+            --font-mono: 'JetBrains Mono', 'Fira Code', monospace;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background-color: var(--bg-body);
+            background-image: 
+                radial-gradient(circle at 15% 50%, rgba(56, 189, 248, 0.08), transparent 25%),
+                radial-gradient(circle at 85% 30%, rgba(129, 140, 248, 0.08), transparent 25%);
+            color: var(--text-main);
+            font-family: var(--font-main);
+            display: flex;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        /* Contenedor Principal - Scroll Natural */
+        .app-container {
+            width: 100%;
+            max-width: 1100px;
+            display: grid;
+            grid-template-columns: 250px 1fr;
+            gap: 30px;
+            /* Se eliminó la altura fija para permitir scroll completo de la página */
+            align-items: start; 
+        }
+
+        /* Sidebar Tech Style */
+        .sidebar {
+            background: var(--bg-surface);
+            backdrop-filter: blur(12px);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 24px;
+            display: flex;
+            flex-direction: column;
+            /* Sticky sidebar para que no desaparezca al bajar */
+            position: sticky;
+            top: 20px;
+        }
+
+        .brand {
+            font-family: var(--font-mono);
+            font-size: 1.4rem;
+            font-weight: 800;
+            color: var(--primary);
+            margin-bottom: 40px;
+            letter-spacing: -1px;
+            text-transform: uppercase;
+            text-shadow: 0 0 10px var(--primary-glow);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .nav-btn {
+            background: transparent;
+            border: 1px solid transparent;
+            color: var(--text-muted);
+            padding: 14px 16px;
+            margin-bottom: 12px;
+            border-radius: 12px;
+            cursor: pointer;
+            text-align: left;
+            font-weight: 500;
+            font-size: 0.95rem;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .nav-btn:hover {
+            color: var(--text-main);
+            background: var(--bg-surface-hover);
+        }
+
+        .nav-btn.active {
+            background: rgba(56, 189, 248, 0.1);
+            color: var(--primary);
+            border-color: rgba(56, 189, 248, 0.2);
+            box-shadow: 0 0 15px var(--primary-glow);
+        }
+
+        /* Main Content Area */
+        .main-content {
+            display: flex;
+            flex-direction: column;
+            gap: 30px;
+        }
+
+        .section {
+            display: none;
+            animation: slideUp 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .section.active {
+            display: block;
+        }
+
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        h2 {
+            font-weight: 600;
+            font-size: 1.5rem;
+            margin-bottom: 24px;
+            background: linear-gradient(to right, #fff, #94a3b8);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        /* HUD Cards */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            gap: 20px;
+        }
+
+        .stat-card {
+            background: var(--bg-surface);
+            border: 1px solid var(--border);
+            padding: 24px;
+            border-radius: var(--radius);
+            position: relative;
+            overflow: hidden;
+            transition: transform 0.2s;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-2px);
+            border-color: rgba(255,255,255,0.1);
+        }
+
+        .stat-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 2px;
+            background: linear-gradient(90deg, transparent, var(--accent), transparent);
+            opacity: 0.5;
+        }
+
+        .stat-card.income::before { background: linear-gradient(90deg, transparent, var(--success), transparent); }
+        .stat-card.expense::before { background: linear-gradient(90deg, transparent, var(--danger), transparent); }
+        .stat-card.profit::before { background: linear-gradient(90deg, transparent, var(--primary), transparent); }
+
+        .stat-title {
+            font-size: 0.8rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--text-muted);
+            margin-bottom: 12px;
+        }
+
+        .stat-value {
+            font-family: var(--font-mono);
+            font-size: 1.8rem;
+            font-weight: 600;
+        }
+
+        .income .stat-value { color: var(--success); text-shadow: 0 0 10px var(--success-glow); }
+        .expense .stat-value { color: var(--danger); text-shadow: 0 0 10px var(--danger-glow); }
+        .profit .stat-value { color: var(--primary); text-shadow: 0 0 10px var(--primary-glow); }
+
+        /* Tech Form */
+        .form-container {
+            background: var(--bg-surface);
+            border: 1px solid var(--border);
+            padding: 32px;
+            border-radius: var(--radius);
+            backdrop-filter: blur(10px);
+        }
+
+        .form-group {
+            margin-bottom: 24px;
+        }
+
+        .form-label {
+            display: block;
+            margin-bottom: 8px;
+            color: var(--text-muted);
+            font-size: 0.9rem;
+            font-weight: 500;
+        }
+
+        .form-input {
+            width: 100%;
+            background: rgba(15, 23, 42, 0.6);
+            border: 1px solid var(--border);
+            padding: 14px 16px;
+            border-radius: 8px;
+            color: var(--text-main);
+            font-family: var(--font-mono);
+            font-size: 0.95rem;
+            transition: all 0.3s;
+        }
+
+        .form-input:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.15);
+        }
+
+        .btn-submit {
+            background: linear-gradient(135deg, var(--primary), var(--accent));
+            color: #0f172a;
+            border: none;
+            padding: 16px;
+            border-radius: 8px;
+            font-weight: 700;
+            width: 100%;
+            cursor: pointer;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            font-size: 0.9rem;
+            transition: all 0.3s;
+            box-shadow: 0 4px 20px rgba(56, 189, 248, 0.3);
+        }
+
+        .btn-submit:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 25px rgba(56, 189, 248, 0.5);
+        }
+
+        /* Data Table */
+        .history-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+
+        .filter-tabs {
+            display: flex;
+            background: var(--bg-surface);
+            padding: 4px;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+        }
+
+        .filter-tab {
+            padding: 8px 20px;
+            border: none;
+            background: transparent;
+            cursor: pointer;
+            border-radius: 6px;
+            color: var(--text-muted);
+            font-size: 0.85rem;
+            font-weight: 600;
+            transition: all 0.2s;
+        }
+
+        .filter-tab.active {
+            background: var(--bg-surface-hover);
+            color: var(--primary);
+            box-shadow: 0 2px 10px rgba(0,0,0,0.2);
+        }
+
+        .table-container {
+            background: var(--bg-surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            overflow: hidden;
+            backdrop-filter: blur(10px);
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th {
+            text-align: left;
+            padding: 18px 24px;
+            background: rgba(15, 23, 42, 0.8);
+            color: var(--text-muted);
+            font-weight: 600;
+            font-size: 0.8rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        td {
+            padding: 18px 24px;
+            border-bottom: 1px solid var(--border);
+            color: var(--text-main);
+            font-size: 0.95rem;
+        }
+
+        tr:last-child td { border-bottom: none; }
+        tr:hover td { background: rgba(255,255,255,0.02); }
+
+        .amount-inc { color: var(--success); font-family: var(--font-mono); }
+        .amount-exp { color: var(--danger); font-family: var(--font-mono); }
+
+        .empty-state {
+            text-align: center;
+            padding: 60px;
+            color: var(--text-muted);
+            font-size: 0.9rem;
+        }
+
+        /* Toast Notification */
+        .toast {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            background: rgba(15, 23, 42, 0.95);
+            border: 1px solid var(--primary);
+            color: var(--primary);
+            padding: 16px 24px;
+            border-radius: 8px;
+            font-family: var(--font-mono);
+            font-size: 0.9rem;
+            box-shadow: 0 0 20px rgba(56, 189, 248, 0.2);
+            transform: translateY(100px);
+            opacity: 0;
+            transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+            z-index: 100;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .toast.show {
+            transform: translateY(0);
+            opacity: 1;
+        }
+
+        .toast::before {
+            content: '>>';
+            color: var(--text-main);
+        }
+
+        /* Responsive */
+        @media (max-width: 800px) {
+            .app-container {
+                grid-template-columns: 1fr;
+            }
+            .sidebar {
+                position: relative;
+                top: 0;
+                flex-direction: row;
+                overflow-x: auto;
+                padding: 12px;
+                white-space: nowrap;
+            }
+            .nav-btn {
+                margin-bottom: 0;
+                margin-right: 10px;
+            }
+            .brand {
+                margin-bottom: 0;
+                margin-right: 20px;
+            }
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="app-container">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="brand">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path>
+                    <polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline>
+                    <line x1="12" y1="22.08" x2="12" y2="12"></line>
+                </svg>
+                INVENTARIO
+            </div>
+            <nav>
+                <button class="nav-btn active" onclick="showSection('dashboard', this)">
+                    <span>📊</span> Resumen
+                </button>
+                <button class="nav-btn" onclick="showSection('registro', this)">
+                    <span>⚡</span> Registrar
+                </button>
+                <button class="nav-btn" onclick="showSection('historial', this)">
+                    <span>📜</span> Historial
+                </button>
+            </nav>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            
+            <!-- Dashboard -->
+            <section id="dashboard" class="section active">
+                <h2>Estado del Negocio</h2>
+                <div class="stats-grid">
+                    <div class="stat-card income">
+                        <div class="stat-title">Ingresos (Bs)</div>
+                        <div class="stat-value" id="total-income">Bs 0,00</div>
+                    </div>
+                    <div class="stat-card expense">
+                        <div class="stat-title">Gastos (Bs)</div>
+                        <div class="stat-value" id="total-expense">Bs 0,00</div>
+                    </div>
+                    <div class="stat-card profit">
+                        <div class="stat-title">Ganancia Neta (Bs)</div>
+                        <div class="stat-value" id="total-profit">Bs 0,00</div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Form -->
+            <section id="registro" class="section">
+                <div class="form-container">
+                    <h2>Nueva Venta / Gasto</h2>
+                    <form id="inventory-form">
+                        <div class="form-group">
+                            <label class="form-label">Descripción del Producto</label>
+                            <input type="text" id="desc" class="form-input" placeholder="Ej. Venta de Llantas" required autocomplete="off">
+                        </div>
+
+                        <div class="form-group">
+                            <label class="form-label">Fecha</label>
+                            <input type="date" id="date" class="form-input" required>
+                        </div>
+
+                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+                            <div class="form-group">
+                                <label class="form-label" style="color: var(--success);">Plata Ganada (Bs)</label>
+                                <input type="number" id="income" class="form-input" placeholder="0.00" min="0" step="0.01">
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label" style="color: var(--danger);">Gasto (Bs)</label>
+                                <input type="number" id="expense" class="form-input" placeholder="0.00" min="0" step="0.01">
+                            </div>
+                        </div>
+
+                        <button type="submit" class="btn-submit">Guardar en Inventario</button>
+                    </form>
+                </div>
+            </section>
+
+            <!-- History -->
+            <section id="historial" class="section">
+                <div class="history-header">
+                    <h2>Historial de Transacciones</h2>
+                    <div class="filter-tabs">
+                        <button class="filter-tab active" onclick="filterHistory('all', this)">Todo</button>
+                        <button class="filter-tab" onclick="filterHistory('week', this)">Semana</button>
+                        <button class="filter-tab" onclick="filterHistory('month', this)">Mes</button>
+                    </div>
+                </div>
+
+                <div class="table-container">
+                    <table id="history-table">
+                        <thead>
+                            <tr>
+                                <th>Fecha</th>
+                                <th>Descripción</th>
+                                <th>Ingreso</th>
+                                <th>Gasto</th>
+                                <th>Neto</th>
+                            </tr>
+                        </thead>
+                        <tbody id="history-body">
+                            <!-- JS Injected -->
+                        </tbody>
+                    </table>
+                    <div id="empty-msg" class="empty-state" style="display: none;">
+                        No hay registros en este periodo.
+                    </div>
+                </div>
+            </section>
+
+        </main>
+    </div>
+
+    <!-- Toast -->
+    <div id="toast" class="toast">Sistema: Datos guardados correctamente</div>
+
+    <script>
+        // --- Configuración y Estado ---
+        // Usamos una clave distinta para no mezclar con versiones anteriores
+        let transactions = JSON.parse(localStorage.getItem('inventarioBsData')) || [];
+        let currentFilter = 'all';
+
+        // --- Inicialización ---
+        document.addEventListener('DOMContentLoaded', () => {
+            // Poner fecha de hoy
+            document.getElementById('date').valueAsDate = new Date();
+            updateDashboard();
+            renderHistory();
+        });
+
+        // --- Navegación ---
+        function showSection(sectionId, btnElement) {
+            document.querySelectorAll('.section').forEach(sec => sec.classList.remove('active'));
+            document.getElementById(sectionId).classList.add('active');
+            
+            document.querySelectorAll('.nav-btn').forEach(btn => btn.classList.remove('active'));
+            if(btnElement) btnElement.classList.add('active');
+
+            if(sectionId === 'dashboard') updateDashboard();
+            if(sectionId === 'historial') renderHistory();
+        }
+
+        // --- Manejo del Formulario ---
+        document.getElementById('inventory-form').addEventListener('submit', (e) => {
+            e.preventDefault();
+
+            const desc = document.getElementById('desc').value;
+            const date = document.getElementById('date').value;
+            const income = parseFloat(document.getElementById('income').value) || 0;
+            const expense = parseFloat(document.getElementById('expense').value) || 0;
+
+            if (income === 0 && expense === 0) {
+                showToast("Error: Ingrese al menos un monto.");
+                return;
+            }
+
+            const newRecord = {
+                id: Date.now(),
+                desc,
+                date,
+                income,
+                expense
+            };
+
+            transactions.push(newRecord);
+            saveData();
+            
+            // Limpiar formulario pero mantener la fecha
+            const currentDate = document.getElementById('date').value;
+            e.target.reset();
+            document.getElementById('date').value = currentDate;
+
+            showToast("Guardado: Transacción registrada.");
+        });
+
+        // --- Persistencia ---
+        function saveData() {
+            localStorage.setItem('inventarioBsData', JSON.stringify(transactions));
+            updateDashboard();
+        }
+
+        // --- Dashboard ---
+        function updateDashboard() {
+            let totalIncome = 0;
+            let totalExpense = 0;
+
+            transactions.forEach(t => {
+                totalIncome += t.income;
+                totalExpense += t.expense;
+            });
+
+            const profit = totalIncome - totalExpense;
+
+            document.getElementById('total-income').textContent = formatCurrency(totalIncome);
+            document.getElementById('total-expense').textContent = formatCurrency(totalExpense);
+            document.getElementById('total-profit').textContent = formatCurrency(profit);
+        }
+
+        // --- Historial ---
+        function filterHistory(filterType, btnElement) {
+            currentFilter = filterType;
+            
+            document.querySelectorAll('.filter-tab').forEach(btn => btn.classList.remove('active'));
+            btnElement.classList.add('active');
+            
+            renderHistory();
+        }
+
+        function renderHistory() {
+            const tbody = document.getElementById('history-body');
+            const emptyMsg = document.getElementById('empty-msg');
+            tbody.innerHTML = '';
+
+            const now = new Date();
+            const filteredData = transactions.filter(item => {
+                const itemDate = new Date(item.date + 'T00:00:00'); 
+                
+                if (currentFilter === 'all') return true;
+                
+                if (currentFilter === 'week') {
+                    const oneWeekAgo = new Date();
+                    oneWeekAgo.setDate(now.getDate() - 7);
+                    return itemDate >= oneWeekAgo;
+                }
+                
+                if (currentFilter === 'month') {
+                    return itemDate.getMonth() === now.getMonth() && 
+                           itemDate.getFullYear() === now.getFullYear();
+                }
+                return true;
+            }).sort((a, b) => new Date(b.date) - new Date(a.date));
+
+            if (filteredData.length === 0) {
+                emptyMsg.style.display = 'block';
+            } else {
+                emptyMsg.style.display = 'none';
+                filteredData.forEach(item => {
+                    const row = document.createElement('tr');
+                    const balance = item.income - item.expense;
+                    
+                    row.innerHTML = `
+                        <td style="font-family: var(--font-mono); color: var(--text-muted);">${formatDate(item.date)}</td>
+                        <td>${item.desc}</td>
+                        <td class="amount-inc">${item.income > 0 ? formatCurrency(item.income) : '-'}</td>
+                        <td class="amount-exp">${item.expense > 0 ? formatCurrency(item.expense) : '-'}</td>
+                        <td style="font-family: var(--font-mono); font-weight:bold; color: ${balance >= 0 ? 'var(--text-main)' : 'var(--danger)'}">
+                            ${formatCurrency(balance)}
+                        </td>
+                    `;
+                    tbody.appendChild(row);
+                });
+            }
+        }
+
+        // --- Utilidades ---
+        function formatCurrency(amount) {
+            // Formateador específico para Bolívares
+            // Usamos es-VE para el formato de número, y forzamos el símbolo 'Bs'
+            return new Intl.NumberFormat('es-VE', { 
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2
+            }).format(amount) + ' Bs';
+        }
+
+        function formatDate(dateString) {
+            const options = { year: 'numeric', month: 'short', day: '2-digit' };
+            return new Date(dateString + 'T00:00:00').toLocaleDateString('es-ES', options);
+        }
+
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            toast.textContent = message;
+            toast.classList.add('show');
+            setTimeout(() => {
+                toast.classList.remove('show');
+            }, 3000);
+        }
+    </script>
+</body>
+</html>
